@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autoevaluación de Habilidades de Comunicación</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <!-- Chosen Palette: Energetic Neutrals & Action Blue -->
+    <!-- Application Structure Plan: Herramienta de autoevaluación de una sola página. La estructura consiste en un encabezado de marca, un título claro para la evaluación, un formulario de 10 preguntas de comportamiento y una sección de resultados dinámicos. Esta estructura simplificada se enfoca en la reflexión del usuario sobre hábitos específicos, culminando en un análisis visual con una barra de progreso y un llamado a la acción contextual. -->
+    <!-- Visualization & Content Choices: La visualización principal es el resultado del puntaje, una barra de progreso y un análisis de texto personalizado. (Goal: Proporcionar un diagnóstico de comportamiento claro y accionable. Interaction: Selección de opciones de texto (NUNCA, A VECES, SIEMPRE). Justification: Las opciones de texto son más intuitivas para preguntas de comportamiento que una escala numérica. La barra de progreso ofrece una retroalimentación visual inmediata y poderosa. El CTA contextual sigue siendo relevante para guiar al usuario al siguiente paso.) -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        h1.brand-title {
+            font-family: Impact, sans-serif;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #quiz-results {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        label.selected {
+            border-color: #1e40af; /* blue-800 */
+            background-color: #dbeafe; /* blue-100 */
+            transform: scale(1.05);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .question-option {
+             transition: all 0.2s ease-in-out;
+        }
+        .score-bar {
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-slate-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+
+        <header class="text-center py-10">
+            <h1 class="brand-title text-5xl md:text-7xl font-black text-amber-600 tracking-tighter uppercase">NEGOCIAR SIN SUDAR</h1>
+            <h2 class="text-3xl md:text-4xl font-bold text-blue-900 mt-4">Autoevaluación de Hábitos de Comunicación</h2>
+            <p class="text-md text-slate-600 mt-4 max-w-3xl mx-auto">
+                Tus hábitos definen tus resultados. Responde con honestidad para descubrir tus patrones de comunicación dominantes.
+            </p>
+        </header>
+        
+        <main class="bg-white rounded-lg shadow-2xl p-6 md:p-10">
+            <form id="quiz-form" class="space-y-10">
+                <!-- Las preguntas se inyectarán aquí desde JS -->
+            </form>
+            
+            <div id="questions-error-message" class="text-red-600 font-semibold text-center mt-6 hidden">Por favor, responde todas las preguntas para continuar.</div>
+            
+            <button id="show-results-btn" class="w-full py-4 mt-10 bg-green-500 text-white font-bold text-xl rounded-lg hover:bg-green-600 transition-transform transform hover:scale-105 shadow-lg focus:outline-none focus:ring-4 focus:ring-green-300">CONOCER MI DIAGNÓSTICO</button>
+            
+            <div id="quiz-results" class="mt-10 p-6 bg-blue-50 border-t-4 border-blue-500 rounded-b-lg hidden"></div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const questions = [
+                { text: "Cuando me siento frustrado por un desacuerdo, ¿termino sintiendo resentimiento o irritabilidad después de la conversación?", type: 'negative' },
+                { text: "Si un amigo o compañero me cuenta un problema, ¿le digo rápidamente 'Yo en tu lugar haría esto' o le doy otro consejo?", type: 'negative' },
+                { text: "Cuando estoy seguro de tener la razón, ¿me gusta defender mi punto de vista con firmeza, a pesar de lo que me digan los demás?", type: 'negative' },
+                { text: "Si un colega me pide ayuda o un cliente me plantea un problema, ¿le pregunto '¿Qué es importante para usted en esto?'?", type: 'positive' },
+                { text: "¿Me es difícil decir 'No' a peticiones u ofertas (laborales o personales) si temo que mi negativa pueda generar un conflicto o incomodidad?", type: 'negative' },
+                { text: "Si alguien está molesto, ¿le digo frases de razón lógica como 'Si lo piensas bien…' 'Tú deberías hacer…'?", type: 'negative' },
+                { text: "¿Suelo interrumpir para decir frases como 'Eso está mal' o 'No, te equivocas en eso' cuando no estoy de acuerdo?", type: 'negative' },
+                { text: "Cuando un cliente o amigo me habla de su problema, ¿me apresuro a darle mi solución o mi propia experiencia similar?", type: 'negative' },
+                { text: "¿Mi tono de voz permanece casi igual (monótono) durante la mayoría de mis conversaciones importantes?", type: 'negative' },
+                { text: "¿Mi lenguaje corporal (postura y gestos) se siente abierto, relajado y respetuoso cuando alguien me está hablando?", type: 'positive' }
+            ];
+
+            const form = document.getElementById('quiz-form');
+            const resultsEl = document.getElementById('quiz-results');
+            const showResultsBtn = document.getElementById('show-results-btn');
+            const questionsErrorMessage = document.getElementById('questions-error-message');
+
+            let formHTML = '';
+            questions.forEach((q, index) => {
+                formHTML += `
+                    <fieldset data-question="${index + 1}">
+                        <legend class="font-semibold text-lg text-slate-800 mb-4">${index + 1}. ${q.text}</legend>
+                        <div class="flex flex-col sm:flex-row justify-center gap-3 md:gap-4">
+                            <label class="question-option flex-1 flex items-center justify-center text-center p-4 border-2 border-slate-200 rounded-lg cursor-pointer hover:border-red-500">
+                                <input type="radio" name="q${index + 1}" value="NUNCA" class="sr-only">
+                                <span class="font-bold text-lg">NUNCA</span>
+                            </label>
+                            <label class="question-option flex-1 flex items-center justify-center text-center p-4 border-2 border-slate-200 rounded-lg cursor-pointer hover:border-yellow-500">
+                                <input type="radio" name="q${index + 1}" value="A VECES" class="sr-only">
+                                <span class="font-bold text-lg">A VECES</span>
+                            </label>
+                            <label class="question-option flex-1 flex items-center justify-center text-center p-4 border-2 border-slate-200 rounded-lg cursor-pointer hover:border-green-500">
+                                <input type="radio" name="q${index + 1}" value="SIEMPRE" class="sr-only">
+                                <span class="font-bold text-lg">SIEMPRE</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                `;
+            });
+            form.innerHTML = formHTML;
+            
+            form.addEventListener('change', (event) => {
+                if (event.target.type === 'radio') {
+                    const fieldset = event.target.closest('fieldset');
+                    fieldset.querySelectorAll('label').forEach(label => label.classList.remove('selected'));
+                    event.target.closest('label').classList.add('selected');
+                }
+            });
+
+            const calculateScore = (answer, type) => {
+                const points = { 'NUNCA': 1, 'A VECES': 3, 'SIEMPRE': 5 };
+                const reversedPoints = { 'SIEMPRE': 1, 'A VECES': 3, 'NUNCA': 5 };
+                
+                if (type === 'positive') {
+                    return points[answer];
+                } else { // negative
+                    return reversedPoints[answer];
+                }
+            };
+
+            function launchConfetti() {
+                const duration = 3 * 1000;
+                const animationEnd = Date.now() + duration;
+                const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+                function randomInRange(min, max) {
+                    return Math.random() * (max - min) + min;
+                }
+
+                const interval = setInterval(function() {
+                    const timeLeft = animationEnd - Date.now();
+
+                    if (timeLeft <= 0) {
+                        return clearInterval(interval);
+                    }
+
+                    const particleCount = 50 * (timeLeft / duration);
+                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+                }, 250);
+            }
+
+            function animateScore(finalScore) {
+                const scoreElement = document.getElementById('score-display');
+                if (!scoreElement) return;
+
+                let currentScore = 0;
+                const duration = 1500; 
+                const stepTime = Math.max(1, Math.floor(duration / finalScore));
+
+                const timer = setInterval(() => {
+                    currentScore++;
+                    scoreElement.textContent = currentScore;
+                    if (currentScore >= finalScore) {
+                        clearInterval(timer);
+                        scoreElement.textContent = finalScore;
+                        launchConfetti();
+                    }
+                }, stepTime);
+            }
+
+            showResultsBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                let totalScore = 0;
+                let answeredQuestions = 0;
+
+                questions.forEach((q, index) => {
+                    const answerEl = form.querySelector(`input[name="q${index + 1}"]:checked`);
+                    if (answerEl) {
+                        totalScore += calculateScore(answerEl.value, q.type);
+                        answeredQuestions++;
+                    }
+                });
+
+                if (answeredQuestions < questions.length) {
+                    questionsErrorMessage.classList.remove('hidden');
+                    resultsEl.classList.add('hidden');
+                    return;
+                }
+                
+                questionsErrorMessage.classList.add('hidden');
+                
+                const ctaHTML = `
+                    <div class="mt-8 pt-6 border-t border-blue-200">
+                        <h3 class="font-black text-2xl md:text-3xl text-center text-blue-900 uppercase tracking-wide">Curso de Comunicación Estratégica</h3>
+                        <p class="font-semibold text-xl text-center text-amber-600 mb-4">El Arte de Relacionarte e Influir</p>
+                        <p class="text-slate-700 mt-2 text-center">Una comunicación de alto impacto es la clave del éxito profesional y estratégico. Para dominarla, es fundamental aprender de los mejores.</p>
+                        <p class="text-slate-700 mt-2 text-center">Te invito a inscribirte al <strong>Curso de Comunicación Estratégica</strong> impartido por <strong>CARLOS PORCEL</strong>, que contará con la participación especial de <strong>KARIM GOUDIABY</strong>, CEO de iad inmobiliaria, una de las redes más grandes del mundo.</p>
+                        <div class="text-center mt-5">
+                            <a href="https://academia.carlosporcel.com/preview_course?sub=76" target="_blank" rel="noopener noreferrer" class="inline-block px-8 py-3 bg-amber-500 text-white font-bold rounded-lg hover:bg-amber-600 transition shadow-md transform hover:scale-105">
+                                Información y Registro Aquí
+                            </a>
+                        </div>
+                    </div>
+                `;
+
+                let resultsHTML = '';
+                const minScore = 10;
+                if (totalScore === minScore) {
+                    resultsHTML = `
+                        <h3 class="font-bold text-2xl text-center text-blue-900 mb-2">Un Punto de Partida Honesto</h3>
+                        <p class="text-slate-700 text-center mb-6 italic mt-4">"Reconocer dónde estamos es el primer y más valiente paso para llegar a donde queremos estar. Tienes una base sobre la cual construir, y la disposición para evaluarte ya demuestra tu compromiso con el crecimiento."</p>
+                        ${ctaHTML}
+                    `;
+                    resultsEl.innerHTML = resultsHTML;
+
+                } else {
+                    let resultLevel, interpretation;
+                    const maxScore = 50;
+                    const scorePercentage = ((totalScore - minScore) / (maxScore - minScore)) * 100;
+
+                    if (totalScore <= 25) {
+                        resultLevel = "Comunicador Reactivo";
+                        interpretation = "Tus hábitos actuales tienden a ser una reacción a las circunstancias. Esto puede generar frustración y malentendidos. El primer paso es tomar conciencia para poder elegir tus respuestas en lugar de reaccionar en automático.";
+                    } else if (totalScore <= 40) {
+                        resultLevel = "Comunicador Intencional";
+                        interpretation = "Eres consciente de la importancia de la comunicación y aplicas buenas prácticas, aunque a veces los viejos hábitos resurgen bajo presión. Tu área de crecimiento está en la consistencia y en la gestión de situaciones complejas.";
+                    } else {
+                        resultLevel = "Comunicador Estratégico";
+                        interpretation = "Operas desde un lugar de elección y propósito. Tu comunicación no solo transmite información, sino que construye puentes, influye y transforma. Tu desafío es modelar este nivel de maestría para inspirar a otros.";
+                    }
+                
+                    resultsHTML = `
+                        <h3 class="font-bold text-2xl text-center text-blue-900 mb-2">Tu Estilo Dominante: ${resultLevel}</h3>
+                        <p class="text-center text-slate-800 font-bold text-5xl mb-4"><span id="score-display">0</span> <span class="text-xl text-slate-500">/ 50 Puntos</span></p>
+                        <div class="w-full bg-gray-200 rounded-full h-5 my-4 shadow-inner">
+                            <div class="score-bar bg-blue-600 h-5 rounded-full text-center text-white font-bold flex items-center justify-center" style="width: ${scorePercentage}%">${Math.round(scorePercentage)}%</div>
+                        </div>
+                        <p class="text-slate-700 text-center mb-6 italic mt-4">"${interpretation}"</p>
+                        ${ctaHTML}
+                    `;
+                    resultsEl.innerHTML = resultsHTML;
+                    animateScore(totalScore);
+                }
+                
+                resultsEl.classList.remove('hidden');
+                resultsEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        });
+    </script>
+</body>
+</html>
+
